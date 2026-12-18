@@ -1,5 +1,5 @@
 rules_version = '2';
-service cloud_firestore {
+service cloud.firestore {
   match /databases/{database}/documents {
     // Anyone who knows a list's id (it's in the share link) can read and change that list.
     // Nobody can browse other lists, and items must look like shopping items.
