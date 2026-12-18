@@ -215,6 +215,29 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h &
 $("codeSmall").textContent = "· List " + listId.slice(0, 4).toUpperCase();
 if (firstRun) setTimeout(() => openJoin(true), 300); else if (store.get("name") === null) setTimeout(askName, 400);
 
+
+// ---- Refresh: reloads the latest list and the latest version of the app.
+function refresh() { $("refreshBtn").classList.add("spin"); $("refreshBtn").textContent = "Refreshing…"; location.reload() }
+$("refreshBtn").addEventListener("click", refresh);
+// Pull-to-refresh for the Android app and home-screen app (browsers already have their own).
+if (window.AndroidApp || matchMedia("(display-mode: standalone)").matches || navigator.standalone) {
+  const ptr = $("ptr"); let y0 = null, pulled = 0;
+  const open = () => document.querySelector("dialog[open]") || editing;
+  addEventListener("touchstart", e => { y0 = scrollY <= 0 && !open() ? e.touches[0].clientY : null; pulled = 0 }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (y0 === null) return;
+    pulled = Math.max(0, e.touches[0].clientY - y0);
+    const d = Math.min(pulled, 120);
+    ptr.style.opacity = Math.min(1, d / 80); ptr.style.transform = `translate(-50%,${d - 48}px)`;
+    ptr.textContent = pulled > 90 ? "Release to refresh" : "Pull to refresh";
+  }, { passive: true });
+  addEventListener("touchend", () => {
+    if (y0 === null) return; y0 = null;
+    if (pulled > 90) { ptr.textContent = "Refreshing…"; refresh() }
+    else { ptr.style.opacity = 0; ptr.style.transform = "translate(-50%,-48px)" }
+  });
+}
+
 // ---- Start
 render();
 async function start() {

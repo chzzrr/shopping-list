@@ -68,3 +68,5 @@ main{padding-bottom:max(64px,env(safe-area-inset-bottom))}
 .code b{letter-spacing:.04em;overflow-wrap:anywhere}
 .err{color:var(--red);margin:8px 0 0}
 #codeSmall{opacity:.85}
+#ptr{position:fixed;left:50%;top:0;transform:translate(-50%,-48px);background:var(--ink);color:var(--bg);border-radius:20px;padding:8px 16px;font-size:14px;font-weight:600;z-index:6;pointer-events:none;opacity:0}
+#refreshBtn.spin{opacity:.6}
