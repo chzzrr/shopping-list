@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shopping list</title>
+<meta name="description" content="A shared shopping list that updates live for everyone with the link.">
+<meta name="theme-color" content="#d8392b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shopping">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="awn"></div>
+  <div class="top">
+    <div>
+      <h1>Shopping list</h1>
+      <div class="meta"><span><i class="dot" id="dot"></i><span id="status">Connecting…</span></span></div>
+    </div>
+    <div class="tools">
+      <button id="shareBtn" type="button">Share list</button>
+      <button id="nameBtn" type="button">Your name</button>
+    </div>
+  </div>
+</header>
+<main>
+  <form id="add" autocomplete="off">
+    <input id="newName" placeholder="Add an item, e.g. oat milk" aria-label="Item name" maxlength="80">
+    <input id="newQty" placeholder="Qty" aria-label="Quantity" maxlength="20">
+    <button id="addBtn" type="submit">Add</button>
+  </form>
+  <div class="prog"><i id="progBar"></i></div>
+  <div class="bar">
+    <span class="count" id="count">Nothing on the list yet</span>
+    <input id="q" type="search" placeholder="Search the list" aria-label="Search the list">
+    <button id="clearDone" type="button">Clear ticked</button>
+  </div>
+  <div id="list"></div>
+  <div class="empty" id="empty">
+    <svg viewBox="0 0 120 90" aria-hidden="true"><path d="M14 18h12l12 44h56l10-32H32" fill="none" stroke="#d8392b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="46" cy="78" r="7" fill="#f4b81c"/><circle cx="86" cy="78" r="7" fill="#f4b81c"/></svg>
+    <strong>The basket is empty</strong>
+    Add the first thing you need. Everyone with the link sees it straight away.
+  </div>
+  <div class="warn" id="setupWarn" hidden>This copy isn't connected to Firebase yet, so changes stay on this device. Fill in <b>config.js</b> to share the list.</div>
+  <p class="note">Anyone with this list's link can see and change it. Works offline in the shop and catches up when you're back online.</p>
+</main>
+
+<dialog id="nameDlg">
+  <form method="dialog" id="nameForm">
+    <h2>What should we call you?</h2>
+    <p>Shown next to things you add, so everyone knows who's asking for what.</p>
+    <input id="nameInput" maxlength="24" placeholder="e.g. Sam" aria-label="Your name">
+    <div class="row"><button value="skip" type="submit">Skip</button><button class="go" value="ok" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="shareDlg">
+  <form method="dialog">
+    <h2>Share this list</h2>
+    <p>Send this link to whoever shops with you. Anyone who has it can add and tick items, with no account needed. To get the app, open the link on a phone and choose Add to Home Screen.</p>
+    <input id="linkBox" readonly aria-label="List link">
+    <div class="row"><button id="newList" type="button">Start a new list</button><button id="copyLink" type="button">Copy link</button><button class="go" type="submit">Done</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"><span id="toastMsg"></span><button id="undo" type="button">Undo</button></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
