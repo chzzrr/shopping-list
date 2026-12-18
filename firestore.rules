@@ -1,19 +1,19 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Anyone who knows a list's id (it's in the share link) can read and change that list.
-    // Nobody can browse other lists, and items must look like shopping items.
     match /lists/{listId}/items/{itemId} {
       allow read, delete: if listId.size() >= 12;
-      allow create, update: if listId.size() >= 12
-        && request.resource.data.keys().hasOnly(['name','qty','aisle','done','by','doneBy','at'])
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
-        && request.resource.data.qty is string && request.resource.data.qty.size() <= 20
-        && request.resource.data.aisle is string && request.resource.data.aisle.size() <= 20
-        && request.resource.data.done is bool
-        && request.resource.data.by is string && request.resource.data.by.size() <= 24
-        && request.resource.data.doneBy is string && request.resource.data.doneBy.size() <= 24
-        && request.resource.data.at is number;
+      allow create, update: if listId.size() >= 12 && validItem(request.resource.data);
     }
+  }
+  function validItem(d) {
+    return d.keys().hasOnly(['name','qty','aisle','done','by','doneBy','at'])
+      && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+      && d.qty is string && d.qty.size() <= 20
+      && d.aisle is string && d.aisle.size() <= 20
+      && d.done is bool
+      && d.by is string && d.by.size() <= 24
+      && d.doneBy is string && d.doneBy.size() <= 24
+      && d.at is number;
   }
 }
