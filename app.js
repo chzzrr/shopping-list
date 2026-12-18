@@ -164,6 +164,7 @@ nameDlg.addEventListener("close", () => {
   else if (!store.get("name")) store.set("name", "");
 });
 $("shareBtn").addEventListener("click", async () => {
+  if (window.AndroidApp) { window.AndroidApp.share("Our shopping list: " + shareUrl()); return }
   if (navigator.share) { try { await navigator.share({ title: "Our shopping list", url: shareUrl() }); return } catch (e) { if (e.name === "AbortError") return } }
   $("linkBox").value = shareUrl(); shareDlg.showModal(); $("linkBox").select();
 });
