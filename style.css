@@ -64,3 +64,7 @@ dialog .go{background:var(--red);color:#fff}
 #linkBox{font-size:14px}
 .warn{background:var(--red2);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:15px}
 main{padding-bottom:max(64px,env(safe-area-inset-bottom))}
+.code{margin:10px 0 0;color:var(--ink)}
+.code b{letter-spacing:.04em;overflow-wrap:anywhere}
+.err{color:var(--red);margin:8px 0 0}
+#codeSmall{opacity:.85}

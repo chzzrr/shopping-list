@@ -26,10 +26,15 @@ const store = {
 const newId = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 
 // ---- Which list? The list id lives in the link (#id) and is remembered for the home-screen app.
+const firstRun = !/^[a-z0-9]{12,40}$/.test(location.hash.slice(1)) && !store.get("listId");
 let listId = location.hash.slice(1);
 if (!/^[a-z0-9]{12,40}$/.test(listId)) listId = store.get("listId") || newId(16);
 store.set("listId", listId);
 history.replaceState(null, "", "#" + listId);
+const pretty = id => id.match(/.{1,4}/g).join(" ");
+// Accepts a full link, a bare #code, or a code typed with spaces or dashes.
+const parseCode = t => { t = (t || "").trim(); if (t.includes("#")) t = t.split("#").pop(); t = t.toLowerCase().replace(/[^a-z0-9]/g, ""); return /^[a-z0-9]{12,40}$/.test(t) ? t : "" };
+const switchTo = id => { store.set("listId", id); location.hash = id; location.reload() };
 const shareUrl = () => location.origin + location.pathname + "#" + listId;
 
 let myName = store.get("name") || "";
@@ -163,18 +168,42 @@ nameDlg.addEventListener("close", () => {
   if (nameDlg.returnValue === "ok") { myName = $("nameInput").value.trim(); store.set("name", myName); render() }
   else if (!store.get("name")) store.set("name", "");
 });
-$("shareBtn").addEventListener("click", async () => {
-  if (window.AndroidApp) { window.AndroidApp.share("Our shopping list: " + shareUrl()); return }
+$("shareBtn").addEventListener("click", () => {
+  $("linkBox").value = shareUrl(); $("codeBig").textContent = pretty(listId); $("copyLink").textContent = "Copy link";
+  shareDlg.showModal();
+});
+$("shareOut").addEventListener("click", async () => {
+  const text = "Our shopping list: " + shareUrl();
+  if (window.AndroidApp) { window.AndroidApp.share(text); return }
   if (navigator.share) { try { await navigator.share({ title: "Our shopping list", url: shareUrl() }); return } catch (e) { if (e.name === "AbortError") return } }
-  $("linkBox").value = shareUrl(); shareDlg.showModal(); $("linkBox").select();
+  $("copyLink").click();
 });
 $("copyLink").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(shareUrl()); $("copyLink").textContent = "Copied" }
   catch { $("linkBox").select(); $("copyLink").textContent = "Select and copy" }
 });
-$("newList").addEventListener("click", () => { location.hash = newId(16) });
-addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== listId) { store.set("listId", h); location.reload() } });
-if (store.get("name") === null) setTimeout(askName, 400);
+const joinDlg = $("joinDlg");
+function openJoin(welcome) {
+  $("joinTitle").textContent = welcome ? "Welcome! New list or join one?" : "Join a list";
+  $("joinCancel").hidden = !!welcome; $("joinErr").hidden = true; $("joinInput").value = "";
+  joinDlg.showModal();
+}
+$("joinOpen").addEventListener("click", () => { shareDlg.close(); openJoin(false) });
+$("joinCancel").addEventListener("click", () => joinDlg.close());
+$("joinNew").addEventListener("click", () => { joinDlg.close(); if (!firstRun || listId !== store.get("listId")) switchTo(newId(16)); else afterWelcome() });
+$("joinGo").addEventListener("click", () => {
+  const id = parseCode($("joinInput").value);
+  if (!id) { $("joinErr").hidden = false; return }
+  joinDlg.close(); if (id !== listId) switchTo(id); else afterWelcome();
+});
+$("joinInput").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("joinGo").click() } });
+joinDlg.addEventListener("cancel", e => { if (firstRun && !joinedOnce) e.preventDefault() });
+let joinedOnce = false;
+function afterWelcome() { joinedOnce = true; if (store.get("name") === null) setTimeout(askName, 300) }
+$("newList").addEventListener("click", () => switchTo(newId(16)));
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h && h !== listId) switchTo(h) });
+$("codeSmall").textContent = "· List " + listId.slice(0, 4).toUpperCase();
+if (firstRun) setTimeout(() => openJoin(true), 300); else if (store.get("name") === null) setTimeout(askName, 400);
 
 // ---- Start
 render();

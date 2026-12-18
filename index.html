@@ -23,7 +23,7 @@
   <div class="top">
     <div>
       <h1>Shopping list</h1>
-      <div class="meta"><span><i class="dot" id="dot"></i><span id="status">Connecting…</span></span></div>
+      <div class="meta"><span><i class="dot" id="dot"></i><span id="status">Connecting…</span></span><span id="codeSmall"></span></div>
     </div>
     <div class="tools">
       <button id="shareBtn" type="button">Share list</button>
@@ -65,9 +65,21 @@
 <dialog id="shareDlg">
   <form method="dialog">
     <h2>Share this list</h2>
-    <p>Send this link to whoever shops with you. Anyone who has it can add and tick items, with no account needed. To get the app, open the link on a phone and choose Add to Home Screen.</p>
+    <p>Everyone who should see this list must open this link (or enter its code in Join a list). Anyone who has it can add and tick items, with no account needed.</p>
     <input id="linkBox" readonly aria-label="List link">
-    <div class="row"><button id="newList" type="button">Start a new list</button><button id="copyLink" type="button">Copy link</button><button class="go" type="submit">Done</button></div>
+    <p class="code">List code: <b id="codeBig"></b></p>
+    <div class="row"><button id="shareOut" type="button">Send link…</button><button id="copyLink" type="button">Copy link</button><button class="go" type="submit">Done</button></div>
+    <div class="row"><button id="joinOpen" type="button">Join a different list</button><button id="newList" type="button">Start a new list</button></div>
+  </form>
+</dialog>
+
+<dialog id="joinDlg">
+  <form method="dialog" id="joinForm">
+    <h2 id="joinTitle">Join a list</h2>
+    <p>Paste the link someone shared with you, or type its list code.</p>
+    <input id="joinInput" placeholder="Link or list code" aria-label="List link or code" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <p class="err" id="joinErr" hidden>That doesn't look like a list link or code. Check you copied all of it.</p>
+    <div class="row"><button id="joinNew" type="button">Start a new list</button><button id="joinCancel" type="button">Cancel</button><button class="go" id="joinGo" type="button">Join</button></div>
   </form>
 </dialog>
 
