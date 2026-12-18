@@ -26,9 +26,19 @@ const store = {
 const newId = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 
 // ---- Which list? The list id lives in the link (#id) and is remembered for the home-screen app.
-const firstRun = !/^[a-z0-9]{12,40}$/.test(location.hash.slice(1)) && !store.get("listId");
+// Every device opens this shared household list by default. Join/new-list still let you use others.
+const HOME_LIST = "v949xsjmbej59mwm889q";
+let mergeFrom = "";
+if (!store.get("homeV1")) {
+  // One-time move: put this device on the household list and bring its old items along.
+  const old = store.get("listId");
+  if (old && old !== HOME_LIST) mergeFrom = old;
+  store.set("listId", HOME_LIST); store.set("homeV1", "1");
+  if (location.hash.slice(1) === old) history.replaceState(null, "", "#" + HOME_LIST);
+}
+const firstRun = false;
 let listId = location.hash.slice(1);
-if (!/^[a-z0-9]{12,40}$/.test(listId)) listId = store.get("listId") || newId(16);
+if (!/^[a-z0-9]{12,40}$/.test(listId)) listId = store.get("listId") || HOME_LIST;
 store.set("listId", listId);
 history.replaceState(null, "", "#" + listId);
 const pretty = id => id.match(/.{1,4}/g).join(" ");
@@ -222,6 +232,13 @@ async function start() {
     catch { db = fs.getFirestore(app) }
     const col = fs.collection(db, "lists", listId, "items");
     remote = { set: (id, d) => fs.setDoc(fs.doc(col, id), d), del: id => fs.deleteDoc(fs.doc(col, id)) };
+    if (mergeFrom && listId === HOME_LIST) {
+      try {
+        const oldSnap = await fs.getDocs(fs.collection(db, "lists", mergeFrom, "items"));
+        await Promise.all(oldSnap.docs.map(d => fs.setDoc(fs.doc(col, d.id), d.data())));
+        if (oldSnap.size) toast(`Moved ${oldSnap.size} item${oldSnap.size > 1 ? "s" : ""} into the shared household list`, false);
+      } catch (e) { console.error(e) }
+    }
     fs.onSnapshot(col, { includeMetadataChanges: true }, snap => {
       clearTimeout(timer);
       const next = new Map();
