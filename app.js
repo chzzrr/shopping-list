@@ -175,7 +175,7 @@ const nameDlg = $("nameDlg"), shareDlg = $("shareDlg");
 function askName() { $("nameInput").value = myName; nameDlg.showModal(); $("nameInput").focus() }
 $("nameBtn").addEventListener("click", askName);
 nameDlg.addEventListener("close", () => {
-  if (nameDlg.returnValue === "ok") { myName = $("nameInput").value.trim(); store.set("name", myName); render() }
+  if (nameDlg.returnValue === "ok") { myName = $("nameInput").value.trim(); store.set("name", myName); render(); tellNative() }
   else if (!store.get("name")) store.set("name", "");
 });
 $("shareBtn").addEventListener("click", () => {
@@ -238,6 +238,41 @@ if (window.AndroidApp || matchMedia("(display-mode: standalone)").matches || nav
   });
 }
 
+
+// ---- Notifications when someone else adds an item.
+let primed = false;
+const notifOn = () => store.get("notify") !== "off";
+function alertNew(id, v) {
+  const title = (v.by || "Someone") + " added " + v.name;
+  const body = v.qty ? "× " + v.qty : "On the shopping list";
+  if (!document.hidden) toast(title, false);
+  if (!notifOn()) return;
+  if (window.AndroidApp?.notify) { window.AndroidApp.notify(id, title, body); return }
+  if (document.hidden && "Notification" in window && Notification.permission === "granted")
+    navigator.serviceWorker?.getRegistration().then(r => r ? r.showNotification(title, { body, tag: id, icon: "icons/icon-192.png", badge: "icons/icon-192.png" }) : new Notification(title, { body, tag: id })).catch(() => {});
+}
+function notifLabel() {
+  let on = notifOn();
+  if (!window.AndroidApp && "Notification" in window && Notification.permission !== "granted") on = false;
+  if (!window.AndroidApp && !("Notification" in window)) { $("notifyBtn").hidden = true; return }
+  $("notifyBtn").textContent = on ? "Alerts on" : "Alerts off";
+  $("notifyBtn").setAttribute("aria-pressed", on);
+}
+$("notifyBtn").addEventListener("click", async () => {
+  const wasOn = $("notifyBtn").getAttribute("aria-pressed") === "true";
+  if (wasOn) { store.set("notify", "off"); window.AndroidApp?.setAlerts?.(false); notifLabel(); toast("Alerts off on this device", false); return }
+  store.set("notify", "on");
+  if (window.AndroidApp) { window.AndroidApp.setAlerts?.(true); window.AndroidApp.requestNotifications?.() }
+  else {
+    try { if (await Notification.requestPermission() !== "granted") { store.set("notify", "off"); toast("Notifications are blocked. Allow them in your browser's site settings.", false) } }
+    catch { store.set("notify", "off") }
+  }
+  notifLabel();
+  if (notifOn()) toast("You'll get an alert when someone adds an item", false);
+});
+const tellNative = () => window.AndroidApp?.setList?.(listId, myName, notifOn());
+tellNative(); notifLabel();
+
 // ---- Start
 render();
 async function start() {
@@ -266,7 +301,16 @@ async function start() {
       clearTimeout(timer);
       const next = new Map();
       for (const d of snap.docs) { const v = d.data(); if (v && typeof v.name === "string") next.set(d.id, { ...v, id: d.id }) }
+      if (primed) {
+        for (const ch of snap.docChanges()) {
+          if (ch.type !== "added" || ch.doc.metadata.hasPendingWrites) continue;
+          const v = ch.doc.data();
+          if (v && typeof v.name === "string" && !v.done && v.by !== myName) alertNew(ch.doc.id, v);
+        }
+      }
+      primed = true;
       items = next;
+      if (window.AndroidApp?.markSeen) window.AndroidApp.markSeen(listId, [...next.keys()].join(","));
       const off = snap.metadata.fromCache;
       setStatus(off ? (navigator.onLine ? "Syncing…" : "Offline — will sync later") : "Live · synced", !off);
       render();
